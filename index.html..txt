@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PC Build Advisor — Підбір комплектуючих</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --border: #30363d;
+      --text: #f0f6fc;
+      --muted: #8b949e;
+      --accent: #3b82f6;
+      --accent-2: #2563eb;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+    .wrap { max-width: 1000px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 28px; }
+    .sub { color: var(--muted); margin: 0 0 24px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 20px;
+    }
+    @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
+    label:first-child { margin-top: 0; }
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0d1117;
+      color: var(--text);
+      font-size: 15px;
+    }
+    .btn {
+      margin-top: 18px;
+      width: 100%;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .btn.secondary {
+      background: #21262d;
+      border: 1px solid var(--border);
+      margin-top: 10px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .pick { font-size: 22px; font-weight: 800; margin: 10px 0 6px; }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 16px 0;
+    }
+    .metric {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .metric .k { font-size: 12px; color: var(--muted); }
+    .metric .v { font-size: 17px; font-weight: 700; margin-top: 4px; color: var(--ok); }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    pre {
+      margin-top: 14px;
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 12.5px;
+      white-space: pre-wrap;
+      color: #e6edf3;
+    }
+    .toast { font-size: 12px; color: var(--ok); min-height: 18px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Калькулятор підбору комплектуючих ПК</h1>
+    <p class="sub">Швидка конфігурація під задачу, бюджет, запас апгрейду та готовий список для закупівлі</p>
+
+    <div class="grid">
+      <div class="card">
+        <label>Головна задача</label>
+        <select id="task">
+          <option value="office">Офіс / браузер / багатозадачність</option>
+          <option value="design">2D-дизайн / фото / монтаж</option>
+          <option value="3d">3D-графіка / рендер / інженерія</option>
+          <option value="gaming">Ігри (Full HD / 2K)</option>
+        </select>
+
+        <label>Бюджет на системний блок ($)</label>
+        <input id="budget" type="number" value="1200" min="400" max="6000" step="50" />
+
+        <label>Пріоритет</label>
+        <select id="priority">
+          <option value="balance">Баланс ціни та продуктивності</option>
+          <option value="upgrade">Запас під апгрейд (нова платформа)</option>
+          <option value="quiet">Тиша та низький нагрів</option>
+        </select>
+
+        <label>Монітор (для акценту на відеокарту)</label>
+        <select id="res">
+          <option value="1080">Full HD (1080p)</option>
+          <option value="1440">2K / QHD (1440p)</option>
+          <option value="4k">4K / професійний колір</option>
+        </select>
+
+        <button class="btn" onclick="buildPC()">Підібрати конфігурацію</button>
+      </div>
+
+      <div class="card">
+        <span class="badge" id="tierBadge">Рекомендований профіль</span>
+        <div class="pick" id="buildTitle">Робоча станція (Баланс)</div>
+        <div id="note" style="color: var(--muted); font-size: 13.5px;"></div>
+
+        <div class="metrics">
+          <div class="metric">
+            <div class="k">Сума (орієнт.)</div>
+            <div class="v" id="totalCost">$1 200</div>
+          </div>
+          <div class="metric">
+            <div class="k">Блок живлення</div>
+            <div class="v" id="psuRec">650W Gold</div>
+          </div>
+          <div class="metric">
+            <div class="k">ОЗУ (мінімум)</div>
+            <div class="v" id="ramRec">32 GB</div>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr><th>Компонент</th><th>Рекомендація</th><th>Орієнт. %</th></tr>
+          </thead>
+          <tbody id="partsTable"></tbody>
+        </table>
+
+        <pre id="summaryBox"></pre>
+        <button class="btn secondary" onclick="copySpec()">Скопіювати специфікацію</button>
+        <div class="toast" id="toast"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function buildPC() {
+      const task = document.getElementById('task').value;
+      const budget = Math.max(400, +document.getElementById('budget').value || 1000);
+      const priority = document.getElementById('priority').value;
+      const res = document.getElementById('res').value;
+
+      const profiles = {
+        office: {
+          title: 'Офісний / багатозадачний ПК',
+          note: 'Акцент на швидкий NVMe SSD, тихий кулер і достатній об’єм ОЗУ для десятків вкладок і таблиць.',
+          ram: budget >= 900 ? '32 GB DDR4/DDR5' : '16 GB DDR4',
+          psu: '500W Bronze/Gold',
+          split: [
+            ['Процесор (CPU)', '6 ядер / 12 потоків (вбудована графіка)', 28],
+            ['Материнська плата', 'B-чіпсет із 2×M.2 та 4 слотами RAM', 18],
+            ['Оперативна пам’ять', budget >= 900 ? '32 GB (2×16) dual-channel' : '16 GB (2×8)', 14],
+            ['Накопичувач (SSD)', '1 TB NVMe PCIe 4.0', 14],
+            ['Відеокарта (GPU)', 'Інтегрована або базова затичка під 2+ монітори', 6],
+            ['БЖ + Корпус + Кулер', 'Тихий 120мм кулер, продувний корпус, 500W', 20]
+          ]
+        },
+        design: {
+          title: 'Збірка для 2D-дизайну та фото',
+          note: 'Потрібна сильна однопотокова продуктивність CPU, швидкий диск і 32+ GB ОЗУ.',
+          ram: budget >= 1500 ? '64 GB DDR5' : '32 GB DDR5',
+          psu: '650W Gold',
+          split: [
+            ['Процесор (CPU)', '8+ ядер із високою частотою на ядро', 27],
+            ['Відеокарта (GPU)', '8–12 GB VRAM (з апаратним прискоренням кодеків)', 24],
+            ['Оперативна пам’ять', budget >= 1500 ? '64 GB (2×32)' : '32 GB (2×16)', 15],
+            ['Материнська плата', 'B-чіпсет, нормальний VRM, 2×M.2', 12],
+            ['Накопичувач (SSD)', '1–2 TB NVMe під систему та кеш проєктів', 10],
+            ['БЖ + Корпус + Кулер', '650W Gold, тихе охолодження', 12]
+          ]
+        },
+        '3d': {
+          title: 'Робоча станція під 3D та рендер',
+          note: 'Максимум VRAM відеокарти та надійне живлення/охолодження для тривалих навантажень.',
+          ram: '32–64 GB DDR5',
+          psu: budget >= 1800 ? '750–850W Gold' : '650–750W Gold',
+          split: [
+            ['Відеокарта (GPU)', '12–16 GB VRAM (пріоритет для viewport і рендеру)', 38],
+            ['Процесор (CPU)', '8–12+ ядер під симуляції та CPU-завдання', 22],
+            ['Оперативна пам’ять', budget >= 1600 ? '64 GB (2×32)' : '32 GB (2×16)', 12],
+            ['Материнська плата', 'Посилений VRM + радіатори на M.2', 10],
+            ['Накопичувач (SSD)', '1–2 TB швидкий NVMe з DRAM-буфером', 8],
+            ['БЖ + Корпус + Кулер', '750W+ Gold, хороший продув і баштовий кулер', 10]
+          ]
+        },
+        gaming: {
+          title: `Ігровий ПК (${res === '1080' ? 'Full HD' : res === '1440' ? '2K' : '4K'})`,
+          note: 'Основна частка бюджету йде в відеокарту, а процесор підбирається без bottleneck.',
+          ram: '32 GB DDR5',
+          psu: budget >= 1600 ? '750W Gold' : '650W Gold',
+          split: [
+            ['Відеокарта (GPU)', res === '4k' ? '16 GB VRAM, клас 4K' : res === '1440' ? '12–16 GB VRAM, клас 2K' : '8–12 GB VRAM, клас Full HD', 42],
+            ['Процесор (CPU)', '6–8 швидких ігрових ядер', 20],
+            ['Материнська плата', 'B-чіпсет із запасом під апгрейд', 11],
+            ['Оперативна пам’ять', '32 GB (2×16) 5600–6000 MT/s', 9],
+            ['Накопичувач (SSD)', '1 TB NVMe (можна додати другий пізніше)', 8],
+            ['БЖ + Корпус + Кулер', '650–750W Gold, mesh-корпус', 10]
+          ]
+        }
+      };
+
+      const p = profiles[task];
+      const extraNote = priority === 'upgrade'
+        ? ' Акцент: сучасний сокет і БЖ із запасом по потужності (+100W).'
+        : priority === 'quiet'
+        ? ' Акцент: великий баштовий кулер і БЖ із напівпасивним режимом.'
+        : '';
+
+      document.getElementById('buildTitle').textContent = p.title;
+      document.getElementById('note').textContent = p.note + extraNote;
+      document.getElementById('totalCost').textContent = '$' + budget.toLocaleString('uk-UA');
+      document.getElementById('psuRec').textContent = p.psu;
+      document.getElementById('ramRec').textContent = p.ram;
+
+      const tbody = document.getElementById('partsTable');
+      tbody.innerHTML = p.split.map(([name, desc, pct]) => {
+        const est = Math.round(budget * (pct / 100));
+        return `<tr><td><strong>${name}</strong></td><td>${desc}</td><td>~$${est} (${pct}%)</td></tr>`;
+      }).join('');
+
+      document.getElementById('summaryBox').textContent =
+`Специфікація під запит:
+• Задача: ${p.title}
+• Бюджет: $${budget} | Пріоритет: ${priority} | Монітор: ${res}p
+• Мінімум ОЗУ: ${p.ram} | БЖ: ${p.psu}
+• Наступний крок: перевірити сумісність сокета, довжину GPU в корпусі та актуальні ціни на дату закупівлі.`;
+    }
+
+    function copySpec() {
+      const text = document.getElementById('summaryBox').textContent;
+      navigator.clipboard?.writeText(text);
+      document.getElementById('toast').textContent = 'Специфікацію скопійовано!';
+      setTimeout(() => (document.getElementById('toast').textContent = ''), 2500);
+    }
+
+    buildPC();
+  </script>
+</body>
+</html>
